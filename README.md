@@ -1,0 +1,2 @@
+# lgl-modmenu
+mod menu
