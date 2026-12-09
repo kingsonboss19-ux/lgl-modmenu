@@ -1,0 +1,29 @@
+name: Build native lib
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          unzip -q "$(ls *.zip | head -n1)" -d project
+          MK=$(find project -path '*/app/src/main/jni/Android.mk' -not -path '*/build/*' | head -n1)
+          MAIN=$(dirname "$(dirname "$MK")")
+          cp -r "$MAIN" work
+      - name: Fix case-sensitivity
+        working-directory: work/jni
+        run: |
+          [ -d dobby ] && ln -s dobby Dobby || true
+          [ -d Includes ] && ln -s Includes includes || true
+      - name: ndk-build
+        working-directory: work
+        run: |
+          $ANDROID_NDK_LATEST_HOME/ndk-build -j4 \
+            NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=jni/Android.mk \
+            NDK_APPLICATION_MK=jni/Application.mk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libs
+          path: work/libs/**/*.so
